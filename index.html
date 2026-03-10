@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TaskFlow – Redux Todo App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/redux/4.2.1/redux.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f0e8;
+      --surface: #ffffff;
+      --accent: #2d6a4f;
+      --accent2: #52b788;
+      --danger: #e63946;
+      --warning: #f4a261;
+      --text: #1a1a2e;
+      --muted: #888;
+      --border: #e0d8cc;
+      --done-bg: #d8f3dc;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* Decorative top bar */
+    .top-bar {
+      height: 6px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--warning), var(--danger));
+    }
+
+    header {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 48px 24px 32px;
+    }
+
+    .app-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(36px, 6vw, 56px);
+      font-weight: 800;
+      letter-spacing: -2px;
+      color: var(--text);
+    }
+
+    .app-title span { color: var(--accent); }
+
+    .app-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    /* Stats row */
+    .stats-row {
+      max-width: 680px;
+      margin: 0 auto 28px;
+      padding: 0 24px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      flex: 1;
+      min-width: 100px;
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      padding: 16px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+
+    .stat-card:hover { transform: translateY(-3px); }
+
+    .stat-number {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      max-width: 680px;
+      margin: 0 auto 32px;
+      padding: 0 24px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 99px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Input section */
+    .input-section {
+      max-width: 680px;
+      margin: 0 auto 28px;
+      padding: 0 24px;
+    }
+
+    .input-card {
+      background: var(--surface);
+      border-radius: 18px;
+      border: 1.5px solid var(--border);
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .task-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .task-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(45,106,79,0.12);
+    }
+
+    .task-input::placeholder { color: var(--muted); }
+
+    .add-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 24px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .add-btn:hover { background: #1b4332; }
+    .add-btn:active { transform: scale(0.96); }
+
+    .options-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .priority-select, .category-select {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Filters */
+    .filters {
+      max-width: 680px;
+      margin: 0 auto 20px;
+      padding: 0 24px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .filter-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 99px;
+      padding: 7px 18px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .clear-btn {
+      background: none;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      color: var(--danger);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: rgba(230,57,70,0.08);
+      border-color: var(--danger);
+    }
+
+    /* Task list */
+    .task-list {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all 0.25s;
+      animation: slideIn 0.3s ease;
+    }
+
+    .task-item:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); transform: translateX(4px); }
+    .task-item.done { background: var(--done-bg); border-color: #b7e4c7; opacity: 0.8; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .task-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      background: white;
+    }
+
+    .task-check.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+      font-size: 12px;
+    }
+
+    .task-check:hover { border-color: var(--accent); }
+
+    .task-body { flex: 1; min-width: 0; }
+
+    .task-text {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.2s;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-tags {
+      display: flex;
+      gap: 6px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+
+    .tag.high { background: rgba(230,57,70,0.12); color: var(--danger); }
+    .tag.medium { background: rgba(244,162,97,0.18); color: #d4691b; }
+    .tag.low { background: rgba(82,183,136,0.15); color: var(--accent); }
+    .tag.category { background: rgba(45,106,79,0.1); color: var(--accent); }
+
+    .task-actions { display: flex; gap: 8px; }
+
+    .action-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .del-btn { background: rgba(230,57,70,0.1); color: var(--danger); }
+    .del-btn:hover { background: var(--danger); color: white; }
+
+    /* Empty */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty h3 { font-size: 18px; color: var(--text); margin-bottom: 6px; }
+
+    /* Redux badge */
+    .redux-badge {
+      max-width: 680px;
+      margin: 32px auto 0;
+      padding: 0 24px;
+    }
+
+    .badge-inner {
+      background: #1a1a2e;
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .badge-icon { font-size: 24px; }
+    .badge-text { font-size: 12px; color: #aaa; line-height: 1.5; }
+    .badge-text strong { color: #a78bfa; }
+
+    @media (max-width: 500px) {
+      .input-row { flex-direction: column; }
+      .add-btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<header>
+  <div class="app-title">Task<span>Flow</span></div>
+  <div class="app-sub">Powered by Redux State Management</div>
+</header>
+
+<!-- Stats -->
+<div class="stats-row" id="statsRow"></div>
+
+<!-- Progress -->
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>Progress</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- Input -->
+<div class="input-section">
+  <div class="input-card">
+    <div class="input-row">
+      <input class="task-input" id="taskInput" placeholder="What needs to be done?" />
+      <button class="add-btn" onclick="addTask()">+ ADD</button>
+    </div>
+    <div class="options-row">
+      <select class="priority-select" id="prioritySelect">
+        <option value="medium">🟡 Medium Priority</option>
+        <option value="high">🔴 High Priority</option>
+        <option value="low">🟢 Low Priority</option>
+      </select>
+      <select class="category-select" id="categorySelect">
+        <option value="General">📁 General</option>
+        <option value="Work">💼 Work</option>
+        <option value="Personal">🏠 Personal</option>
+        <option value="Learning">📚 Learning</option>
+        <option value="Health">💪 Health</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filters">
+  <div class="filter-group">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('active', this)">Active</button>
+    <button class="filter-btn" onclick="setFilter('done', this)">Done</button>
+  </div>
+  <button class="clear-btn" onclick="clearCompleted()">Clear Completed</button>
+</div>
+
+<!-- Task List -->
+<div class="task-list" id="taskList"></div>
+
+<!-- Redux Badge -->
+<div class="redux-badge">
+  <div class="badge-inner">
+    <div class="badge-icon">⚡</div>
+    <div class="badge-text">
+      <strong>Redux State Management</strong> — All actions dispatched through Redux store.
+      Actions: ADD_TASK · TOGGLE_TASK · DELETE_TASK · CLEAR_COMPLETED · SET_FILTER
+    </div>
+  </div>
+</div>
+
+<script>
+  // =====================
+  // REDUX SETUP
+  // =====================
+  const { createStore } = Redux;
+
+  // Action Types
+  const ADD_TASK = 'ADD_TASK';
+  const TOGGLE_TASK = 'TOGGLE_TASK';
+  const DELETE_TASK = 'DELETE_TASK';
+  const CLEAR_COMPLETED = 'CLEAR_COMPLETED';
+  const SET_FILTER = 'SET_FILTER';
+
+  // Action Creators
+  const addTaskAction = (text, priority, category) => ({
+    type: ADD_TASK,
+    payload: { id: Date.now(), text, priority, category, done: false, createdAt: new Date().toLocaleDateString() }
+  });
+
+  const toggleTaskAction = (id) => ({ type: TOGGLE_TASK, payload: { id } });
+  const deleteTaskAction = (id) => ({ type: DELETE_TASK, payload: { id } });
+  const clearCompletedAction = () => ({ type: CLEAR_COMPLETED });
+  const setFilterAction = (filter) => ({ type: SET_FILTER, payload: { filter } });
+
+  // Initial State
+  const initialState = {
+    tasks: [
+      { id: 1, text: 'Build Movie Search App for GitHub', priority: 'high', category: 'Learning', done: true, createdAt: '10/3/2026' },
+      { id: 2, text: 'Learn Redux Toolkit & Zustand', priority: 'high', category: 'Learning', done: false, createdAt: '10/3/2026' },
+      { id: 3, text: 'Add Next.js project to portfolio', priority: 'medium', category: 'Work', done: false, createdAt: '10/3/2026' },
+      { id: 4, text: 'Update resume with GitHub link', priority: 'medium', category: 'Personal', done: false, createdAt: '10/3/2026' },
+      { id: 5, text: 'Practice React interview questions', priority: 'high', category: 'Learning', done: false, createdAt: '10/3/2026' },
+    ],
+    filter: 'all'
+  };
+
+  // Reducer
+  function todoReducer(state = initialState, action) {
+    switch (action.type) {
+      case ADD_TASK:
+        return { ...state, tasks: [action.payload, ...state.tasks] };
+      case TOGGLE_TASK:
+        return { ...state, tasks: state.tasks.map(t => t.id === action.payload.id ? { ...t, done: !t.done } : t) };
+      case DELETE_TASK:
+        return { ...state, tasks: state.tasks.filter(t => t.id !== action.payload.id) };
+      case CLEAR_COMPLETED:
+        return { ...state, tasks: state.tasks.filter(t => !t.done) };
+      case SET_FILTER:
+        return { ...state, filter: action.payload.filter };
+      default:
+        return state;
+    }
+  }
+
+  // Create Store
+  const store = createStore(todoReducer);
+
+  // =====================
+  // UI FUNCTIONS
+  // =====================
+  function addTask() {
+    const input = document.getElementById('taskInput');
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    const priority = document.getElementById('prioritySelect').value;
+    const category = document.getElementById('categorySelect').value;
+    store.dispatch(addTaskAction(text, priority, category));
+    input.value = '';
+    input.focus();
+  }
+
+  function toggleTask(id) { store.dispatch(toggleTaskAction(id)); }
+  function deleteTask(id) { store.dispatch(deleteTaskAction(id)); }
+  function clearCompleted() { store.dispatch(clearCompletedAction()); }
+
+  let currentFilterBtn = null;
+  function setFilter(filter, btn) {
+    store.dispatch(setFilterAction(filter));
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  document.getElementById('taskInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  function render() {
+    const state = store.getState();
+    const { tasks, filter } = state;
+
+    const filtered = tasks.filter(t => {
+      if (filter === 'active') return !t.done;
+      if (filter === 'done') return t.done;
+      return true;
+    });
+
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const active = total - done;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    // Stats
+    document.getElementById('statsRow').innerHTML = `
+      <div class="stat-card"><div class="stat-number">${total}</div><div class="stat-label">Total</div></div>
+      <div class="stat-card"><div class="stat-number" style="color:#e63946">${active}</div><div class="stat-label">Active</div></div>
+      <div class="stat-card"><div class="stat-number" style="color:#2d6a4f">${done}</div><div class="stat-label">Done</div></div>
+      <div class="stat-card"><div class="stat-number" style="color:#f4a261">${pct}%</div><div class="stat-label">Complete</div></div>
+    `;
+
+    // Progress
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+
+    // Tasks
+    const list = document.getElementById('taskList');
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="icon">${filter === 'done' ? '🎉' : '📋'}</div><h3>${filter === 'done' ? 'No completed tasks yet' : 'No tasks here!'}</h3><p>${filter === 'all' ? 'Add your first task above' : 'Nothing to show for this filter'}</p></div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => `
+      <div class="task-item ${t.done ? 'done' : ''}">
+        <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
+        <div class="task-body">
+          <div class="task-text">${t.text}</div>
+          <div class="task-tags">
+            <span class="tag ${t.priority}">${t.priority === 'high' ? '🔴' : t.priority === 'medium' ? '🟡' : '🟢'} ${t.priority}</span>
+            <span class="tag category">📁 ${t.category}</span>
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="action-btn del-btn" onclick="deleteTask(${t.id})" title="Delete">🗑</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Subscribe to store changes
+  store.subscribe(render);
+
+  // Initial render
+  render();
+</script>
+</body>
+</html>
